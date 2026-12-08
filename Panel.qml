@@ -172,6 +172,48 @@ Panel {
 
   onForecastDayCountChanged: Qt.callLater(refreshDailyForecast, null)
 
+  // The forecast row is the widest thing in the popup, and how wide it is
+  // depends on the language ("WEDNESDAY" against "SAMEDI"). Measure it with
+  // the fonts the row actually uses, so the card can grow to fit instead of
+  // clipping the row at its edges.
+  FontMetrics {
+    id: dayNameMetrics
+    font.family: root.bar ? root.bar.fontFamily : Style.font.family
+    font.pixelSize: Style.font.caption
+    font.letterSpacing: 1
+  }
+  FontMetrics {
+    id: tempMetrics
+    font.family: root.bar ? root.bar.fontFamily : Style.font.family
+    font.pixelSize: Style.font.body
+  }
+  FontMetrics {
+    id: rainMetrics
+    font.family: root.bar ? root.bar.fontFamily : Style.font.family
+    font.pixelSize: Style.font.caption
+  }
+  FontMetrics {
+    id: iconMetrics
+    font.family: root.bar ? root.bar.fontFamily : Style.font.family
+    font.pixelSize: Style.font.display
+  }
+
+  readonly property real forecastRowWidth: {
+    var days = forecastDays
+    if (days.length === 0) return 0
+    var width = 0
+    for (var i = 0; i < days.length; ++i) {
+      var day = days[i]
+      var nameWidth = dayNameMetrics.advanceWidth(dayName(day.date).toUpperCase())
+      var tempsWidth = tempMetrics.advanceWidth(bareTempForDay(day, "max") + " " + bareTempForDay(day, "min")) + Style.space(6)
+      var rain = rainChanceForDay(day)
+      var rainWidth = rain !== "" ? rainMetrics.advanceWidth("\ue34a " + rain) : 0
+      var iconWidth = iconMetrics.advanceWidth(dayIcon(day))
+      width += iconWidth + Style.space(10) + Math.max(nameWidth, tempsWidth, rainWidth)
+    }
+    return width + Style.space(32) * (days.length - 1)
+  }
+
   // Gear in the footer and the IPC openSettings both land here.
   function openSettingsMenu() {
     if (root.hostWidget && typeof root.hostWidget.openSettings === "function")
@@ -689,7 +731,9 @@ Panel {
     gap: Style.gapsOut + 5
     // Seven days need a wider card than five, so the forecast row keeps its
     // side margins instead of being clipped.
-    contentWidth: panel.fittedContentWidth(Style.space(560 + 140 * Math.max(0, root.forecastDayCount - 5)))
+    contentWidth: panel.fittedContentWidth(Math.max(
+      Style.space(560 + 140 * Math.max(0, root.forecastDayCount - 5)),
+      Math.ceil(root.forecastRowWidth) + Style.space(48)))
     contentHeight: panel.fittedContentHeight(panel.loadedContentHeight)
 
     content: PanelKeyCatcher {
