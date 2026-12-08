@@ -1,6 +1,6 @@
 # MyWeather
 
-Version 1.5.2
+Version 1.6.0
 
 [English](README.md) | **Français**
 
@@ -13,6 +13,10 @@ Ce qu'il ajoute :
 
 - la température actuelle à droite de l'icône dans la barre (désactivable avec
   `showTemperature`) ;
+- un cadre arrondi autour de la pastille, avec le fond dans la couleur du texte
+  de la barre, l'épaisseur de bordure et le rayon des coins réglables par les
+  curseurs des cadres de yassm (`showFrame`, `frameOpacity`, `frameBorder`,
+  `frameRadius`) ;
 - des prévisions jusqu'à **sept jours** au lieu de trois, avec un nombre de
   jours réglable de 0 à 7 et la probabilité de pluie sous chaque jour ;
 - un **menu de réglages au clic droit** (français et anglais, selon la langue
@@ -86,19 +90,9 @@ Dans le popup :
 | Prévisions | 0 à 7 jours : nom du jour, icône, max/min et probabilité de pluie |
 | Pied | heure du dernier relevé, et une roue dentée des réglages |
 
-Survoler la pastille affiche une infobulle avec tout à la fois, sous forme de
-tableau aligné (la police de la barre est monospace et chaque ligne est
-complétée à la même largeur, l'infobulle centrée garde donc la colonne droite) :
-
-```
-Colleville-Montgomery
-Temp.       10°C
-Ressenti     9°C
-Vent      5 km/h
-Humidité     90%
-Pluie        30%
-Mis à jour 18:11
-```
+Survoler la pastille affiche une carte avec tout à la fois : le lieu centré en
+haut, les relevés en deux colonnes (libellés au bord gauche, valeurs au bord
+droit), et l'heure de mise à jour en petit et atténué en bas à droite.
 
 Un clic sur la ligne du lieu ouvre la page de ce lieu sur **wttr.in** dans une
 fenêtre de webapp flottante et centrée (réutilisée si elle est déjà ouverte).
@@ -128,7 +122,8 @@ Il suit la langue du bureau (les catalogues français et anglais sont livrés
 avec le plugin) et s'organise en trois sections :
 
 1. **Lieu** : détection automatique (par défaut) ou ville choisie par recherche ;
-2. **Réglages barre** : température et icône des conditions dans la pastille ;
+2. **Réglages barre** : température et icône des conditions dans la pastille,
+   ainsi que le cadre arrondi autour d'elle (fond, bordure et rayon) ;
 3. **Réglages panneau** : les relevés du panneau et le nombre de jours de prévisions.
 
 Les valeurs barre/panneau sont écrites dans l'entrée du widget dans
@@ -138,6 +133,10 @@ Les valeurs barre/panneau sont écrites dans l'entrée du widget dans
 | --- | --- | --- |
 | `showTemperature` | `true` | température à droite de l'icône dans la barre |
 | `showIcon` | `true` | icône des conditions dans la barre |
+| `showFrame` | `true` | cadre arrondi autour de la pastille de la barre |
+| `frameOpacity` | `3` | remplissage du cadre, en % de la couleur de la barre (0 à 30) |
+| `frameBorder` | largeur du thème | épaisseur de la bordure du cadre en pixels, 1 à 4 |
+| `frameRadius` | `4` | rayon des coins du cadre en pixels, 0 à 12 (0 pour des angles droits) |
 | `showFeelsLike` | `true` | température ressentie dans le panneau |
 | `showWind` | `true` | vent dans le panneau |
 | `showHumidity` | `true` | humidité dans le panneau |

@@ -1,4 +1,5 @@
 import QtQuick
+import Quickshell
 import qs.Commons
 import qs.Commons as Commons
 import qs.Ui
@@ -132,6 +133,35 @@ BarWidget {
   readonly property bool showIcon: setting("showIcon", true) !== false
   readonly property bool showTemperature: setting("showTemperature", true) !== false
   readonly property bool iconVisible: root.showIcon && panelLoader.item !== null && panelLoader.item.label !== ""
+
+  // The frame around the pill, drawn like yassm's module boxes: rounded
+  // corners, a fill measured as a percentage of the bar foreground, and a
+  // border whose width defaults to the theme's. Off, the pill keeps the plain
+  // icon + temperature layout.
+  readonly property bool showFrame: setting("showFrame", true) !== false
+  readonly property int frameOpacity: {
+    var value = Math.round(Number(setting("frameOpacity", 3)))
+    return Number.isFinite(value) ? Math.max(0, Math.min(30, value)) : 3
+  }
+  readonly property int frameBorder: {
+    var value = Math.round(Number(setting("frameBorder", -1)))
+    if (!Number.isFinite(value) || value < 1) return Math.max(1, Math.min(4, Style.normalBorderWidth))
+    return Math.max(1, Math.min(4, value))
+  }
+  readonly property int frameRadius: {
+    var value = Math.round(Number(setting("frameRadius", 4)))
+    return Number.isFinite(value) ? Math.max(0, Math.min(12, value)) : 4
+  }
+  // The frame hugs the content the way yassm's boxes do: the icon canvas plus
+  // a hairline of padding, not the bar's full thickness. The icon button keeps
+  // a couple of blank pixels around its glyph inside its slot, so the frame
+  // takes a smaller margin on that side to leave the same visual gap.
+  readonly property int framePaddingLeft: root.showFrame
+    ? (root.iconVisible ? Style.space(2) : Style.space(4)) : 0
+  readonly property int framePaddingRight: root.showFrame ? Style.space(4) : 0
+  readonly property int framePaddingY: root.showFrame ? Style.space(2) : 0
+  readonly property int frameHeight: Math.round(button.canvasSize) + root.framePaddingY * 2
+  readonly property color frameColor: root.bar ? root.bar.barForeground : Commons.Color.foreground
   readonly property string temperatureText: {
     if (!root.showTemperature || vertical) return ""
     var panel = panelLoader.item
@@ -142,7 +172,7 @@ BarWidget {
   function handlePress(button) {
     if (!root.bar) return
     // The pressed panel takes the pointer; a tooltip left up would sit over it.
-    if (typeof root.bar.hideTooltip === "function") root.bar.hideTooltip(root)
+    root.closeTooltip()
     if (button === Qt.RightButton) root.toggleSettings()
     else if (button === Qt.MiddleButton) root.refresh()
     else root.togglePanel()
@@ -158,15 +188,35 @@ BarWidget {
   // Set by the bar's press overlay while it holds this widget down.
   property int heldButtons: Qt.NoButton
 
-  // Hover read-out: every current value the panel has, without opening it.
-  readonly property string tooltipText: panelLoader.item && panelLoader.item.tooltipText
-    ? panelLoader.item.tooltipText() : ""
-  // The bar only shows a tooltip whose target reports the pointer over it.
-  readonly property bool tooltipHovered: hoverArea.containsMouse && root.visible
+  // Hover card: the place centered on top, the readings in two columns
+  // (labels at the left edge, values at the right edge), then the update time
+  // small and dim at the bottom right. A PopupWindow of our own rather than
+  // the bar's text tooltip, which centers every line and styles them alike.
+  property bool tipOpen: false
+  readonly property var tipRows: panelLoader.item && panelLoader.item.tooltipRows
+    ? panelLoader.item.tooltipRows() : []
+  readonly property string tipLocation: panelLoader.item && panelLoader.item.tooltipLocation
+    ? panelLoader.item.tooltipLocation() : ""
+  readonly property string tipUpdated: panelLoader.item && panelLoader.item.tooltipUpdated
+    ? panelLoader.item.tooltipUpdated() : ""
+
+  function closeTooltip() {
+    tipDelay.stop()
+    tipOpen = false
+  }
+
+
+  Timer {
+    id: tipDelay
+    interval: 250
+    onTriggered: if (hoverArea.containsMouse) root.tipOpen = true
+  }
 
   visible: root.iconVisible || root.temperatureText !== ""
-  implicitWidth: (root.iconVisible ? button.implicitWidth : 0)
+  implicitWidth: root.framePaddingLeft
+    + (root.iconVisible ? button.implicitWidth : 0)
     + (temperatureLabel.visible ? Style.space(2) + temperatureLabel.implicitWidth : 0)
+    + root.framePaddingRight
   implicitHeight: button.implicitHeight
 
   onBarChanged: {
@@ -202,9 +252,28 @@ BarWidget {
     }
   }
 
+  // The frame spans the whole pill box: the padding the width reserves is
+  // inside it, so the temperature keeps the same gap to the right edge as to
+  // the icon on the left.
+  Rectangle {
+    id: pillFrame
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.leftMargin: root.vertical ? Style.space(1) : 0
+    anchors.rightMargin: root.vertical ? Style.space(1) : 0
+    anchors.verticalCenter: parent.verticalCenter
+    height: root.frameHeight
+    visible: root.showFrame
+    radius: Style.space(root.frameRadius)
+    color: Qt.rgba(root.frameColor.r, root.frameColor.g, root.frameColor.b, root.frameOpacity / 100)
+    border.width: root.frameBorder
+    border.color: Qt.rgba(root.frameColor.r, root.frameColor.g, root.frameColor.b, 0.20)
+  }
+
   BarIconButton {
     id: button
     anchors.left: parent.left
+    anchors.leftMargin: root.framePaddingLeft
     anchors.verticalCenter: parent.verticalCenter
     bar: root.bar
     visible: root.iconVisible
@@ -221,7 +290,7 @@ BarWidget {
   Text {
     id: temperatureLabel
     anchors.left: root.iconVisible ? button.right : parent.left
-    anchors.leftMargin: root.iconVisible ? Style.space(2) : 0
+    anchors.leftMargin: root.iconVisible ? Style.space(2) : root.framePaddingLeft
     anchors.verticalCenter: parent.verticalCenter
     // Center the figure height rather than the line box, as the bar icons do.
     anchors.verticalCenterOffset: (temperatureMetrics.descent - temperatureMetrics.ascent
@@ -231,7 +300,9 @@ BarWidget {
     text: root.temperatureText
     color: root.bar ? root.bar.barForeground : Commons.Color.foreground
     font.family: root.bar ? root.bar.fontFamily : Style.font.family
-    font.pixelSize: Style.bar.iconFont
+    // Same size as the readings yassm draws in its boxes (WidgetButton's own
+    // font token), so the pill's temperature reads as part of the same row.
+    font.pixelSize: Style.font.body
     renderType: Text.NativeRendering
     scale: (root.heldButtons & Qt.LeftButton) ? 0.9 : 1
   }
@@ -259,7 +330,119 @@ BarWidget {
     anchors.fill: parent
     hoverEnabled: true
     acceptedButtons: Qt.NoButton
-    onEntered: if (root.bar && typeof root.bar.showTooltip === "function") root.bar.showTooltip(root, root.tooltipText)
-    onExited: if (root.bar && typeof root.bar.hideTooltip === "function") root.bar.hideTooltip(root)
+    onEntered: tipDelay.restart()
+    onExited: root.closeTooltip()
+  }
+
+  PopupWindow {
+    id: tipWindow
+    visible: root.tipOpen && root.tipRows.length > 0
+    color: "transparent"
+    implicitWidth: tipBubble.implicitWidth
+    implicitHeight: tipBubble.implicitHeight
+
+    anchor {
+      id: tipAnchor
+      window: root.QsWindow.window
+      adjustment: PopupAdjustment.Slide
+      edges: Edges.Top | Edges.Left
+      gravity: Edges.Bottom | Edges.Right
+      rect.width: 1
+      rect.height: 1
+
+      onAnchoring: {
+        var barWindow = root.QsWindow.window
+        if (!barWindow) return
+        var position = root.bar ? root.bar.position : "top"
+        var popupWidth = tipWindow.implicitWidth
+        var popupHeight = tipWindow.implicitHeight
+        var localX = root.width / 2 - popupWidth / 2
+        var localY = root.height + Style.space(6)
+        if (position === "bottom") {
+          localY = -popupHeight - Style.space(6)
+        } else if (position === "left") {
+          localX = root.width + Style.space(6)
+          localY = root.height / 2 - popupHeight / 2
+        } else if (position === "right") {
+          localX = -popupWidth - Style.space(6)
+          localY = root.height / 2 - popupHeight / 2
+        }
+        var point = barWindow.contentItem.mapFromItem(root, localX, localY)
+        tipAnchor.rect.x = Math.round(point.x)
+        tipAnchor.rect.y = Math.round(point.y)
+      }
+    }
+
+    BorderSurface {
+      id: tipBubble
+      implicitWidth: Math.ceil(tipColumn.implicitWidth + Style.space(24)) + 2
+      implicitHeight: Math.ceil(tipColumn.implicitHeight + Style.space(16)) + 2
+      color: Commons.Color.tooltip.background
+      borderSpec: Border.surfaceSpec("tooltip", "border", Commons.Color.tooltip.border, 1)
+      radius: Style.cornerRadius
+
+      Column {
+        id: tipColumn
+        width: Style.space(240)
+        anchors.centerIn: parent
+        spacing: Style.space(3)
+
+        Text {
+          width: parent.width
+          horizontalAlignment: Text.AlignHCenter
+          textFormat: Text.PlainText
+          elide: Text.ElideRight
+          text: root.tipLocation
+          color: Commons.Color.tooltip.text
+          font.family: root.bar ? root.bar.fontFamily : Style.font.family
+          font.pixelSize: Style.font.body
+          font.bold: true
+        }
+
+        Repeater {
+          model: root.tipRows
+
+          Item {
+            required property var modelData
+            width: tipColumn.width
+            height: Math.max(tipLabel.implicitHeight, tipValue.implicitHeight)
+
+            Text {
+              id: tipLabel
+              anchors.left: parent.left
+              anchors.verticalCenter: parent.verticalCenter
+              textFormat: Text.PlainText
+              text: modelData.label
+              color: Qt.darker(Commons.Color.tooltip.text, 1.35)
+              font.family: root.bar ? root.bar.fontFamily : Style.font.family
+              font.pixelSize: Style.font.body
+            }
+
+            Text {
+              id: tipValue
+              anchors.right: parent.right
+              anchors.verticalCenter: parent.verticalCenter
+              textFormat: Text.PlainText
+              text: modelData.value
+              color: Commons.Color.tooltip.text
+              font.family: root.bar ? root.bar.fontFamily : Style.font.family
+              font.pixelSize: Style.font.body
+            }
+          }
+        }
+
+        Text {
+          width: parent.width
+          horizontalAlignment: Text.AlignRight
+          textFormat: Text.PlainText
+          visible: text !== ""
+          text: root.tipUpdated
+          color: Qt.rgba(Commons.Color.tooltip.text.r, Commons.Color.tooltip.text.g,
+            Commons.Color.tooltip.text.b, 0.5)
+          font.family: root.bar ? root.bar.fontFamily : Style.font.family
+          font.pixelSize: Style.font.caption
+        }
+      }
+    }
   }
 }

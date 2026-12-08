@@ -1,6 +1,6 @@
 # MyWeather
 
-Version 1.5.2
+Version 1.6.0
 
 **English** | [Français](README-fr.md)
 
@@ -13,6 +13,9 @@ What it adds on top:
 
 - the current temperature next to the condition icon in the bar
   (switch it off with `showTemperature`);
+- a rounded frame around the pill, with the bar-text fill, border width and
+  corner radius under the sliders of yassm's module boxes (`showFrame`,
+  `frameOpacity`, `frameBorder`, `frameRadius`);
 - a forecast of up to **seven days** instead of three, with a day count from
   0 to 7 and the rain probability under each day;
 - a **right-click settings menu** (English and French, following the desktop
@@ -84,19 +87,9 @@ In the popup:
 | Forecast | 0 to 7 days: day name, condition icon, high/low and rain probability |
 | Footer | when the readings were last fetched, and a settings gear |
 
-Hovering the bar pill shows a tooltip with all of them at once, as an aligned
-table (the bar font is monospace and every line is padded to the same width, so
-the centered tooltip keeps the column straight):
-
-```
-Colleville-Montgomery
-Temp.       10°C
-Ressenti     9°C
-Vent      5 km/h
-Humidité     90%
-Pluie        30%
-Mis à jour 18:11
-```
+Hovering the bar pill shows a card with all of them at once: the place centered
+on top, the readings in two columns (labels on the left edge, values on the
+right edge), and the update time small and dim at the bottom right.
 
 Clicking the location line opens that place's page on **wttr.in** as a floating
 web app window (centered, reused when already open). The settings menu has a
@@ -125,7 +118,8 @@ follows the desktop language (English and French catalogs ship with the plugin)
 and is laid out in three sections:
 
 1. **Location**: automatic detection (default), or a city from the search;
-2. **Bar settings**: temperature and condition icon in the pill;
+2. **Bar settings**: temperature and condition icon in the pill, and the
+   rounded frame around it (fill, border and corner radius);
 3. **Panel settings**: the popup's readings and the forecast day count.
 
 Bar and panel values are written straight into this widget's entry in
@@ -135,6 +129,10 @@ Bar and panel values are written straight into this widget's entry in
 | --- | --- | --- |
 | `showTemperature` | `true` | temperature next to the icon in the bar |
 | `showIcon` | `true` | condition icon in the bar |
+| `showFrame` | `true` | rounded frame around the bar pill |
+| `frameOpacity` | `3` | frame fill, percentage of the bar foreground (0 to 30) |
+| `frameBorder` | theme width | frame border width in pixels, 1 to 4 |
+| `frameRadius` | `4` | frame corner radius in pixels, 0 to 12 (0 for square corners) |
 | `showFeelsLike` | `true` | feels-like value in the popup |
 | `showWind` | `true` | wind speed in the popup |
 | `showHumidity` | `true` | humidity in the popup |

@@ -260,43 +260,24 @@ Panel {
     return Commons.I18n.formatNumber(value)
   }
 
-  // Every current reading on one tooltip, for the bar pill's hover, as an
-  // aligned table. The bar renders tooltip lines centered, so each line is
-  // padded to the same width with non-breaking spaces (the shell measures
-  // with them, plain trailing spaces would be dropped) and the labels are
-  // padded to a common column; the bar font is monospace, so this lines up.
-  function padText(value, length, filler) {
-    var out = String(value)
-    while (out.length < length) out += filler
-    return out
+  // Current readings for the hover card, one row per value that the source
+  // provides, plus the place and the update time it frames them with.
+  function tooltipLocation() {
+    return reportLocation || ""
   }
 
-  function tooltipText() {
-    var t = strings.t
+  function tooltipUpdated() {
+    return updatedAtText
+  }
+
+  function tooltipRows() {
     var rows = []
-    if (reportLocation !== "") rows.push({ label: "", value: reportLocation })
-    if (reportTempNum !== "") rows.push({ label: t("tooltip.temp"), value: reportTempNum + tempUnit })
-    if (reportFeels !== "") rows.push({ label: t("tooltip.feels"), value: reportFeels })
-    if (reportWind !== "") rows.push({ label: t("tooltip.wind"), value: reportWind })
-    if (reportHumidity !== "") rows.push({ label: t("tooltip.humidity"), value: reportHumidity })
-    if (reportRain !== "") rows.push({ label: t("tooltip.rain"), value: reportRain })
-    if (updatedTimeText !== "") rows.push({ label: t("tooltip.updated"), value: updatedTimeText })
-
-    var labelWidth = 0
-    for (var i = 0; i < rows.length; i++)
-      labelWidth = Math.max(labelWidth, rows[i].label.length)
-
-    var lines = []
-    var width = 0
-    for (var j = 0; j < rows.length; j++) {
-      var row = rows[j]
-      var line = row.label === "" ? row.value
-        : padText(row.label, labelWidth + 2, " ") + row.value
-      lines.push(line)
-      width = Math.max(width, line.length)
-    }
-    for (var k = 0; k < lines.length; k++) lines[k] = padText(lines[k], width, "\u00a0")
-    return lines.join("\n")
+    if (reportTempNum !== "") rows.push({ label: strings.t("tooltip.temp"), value: reportTempNum + tempUnit })
+    if (reportFeels !== "") rows.push({ label: strings.t("tooltip.feels"), value: reportFeels })
+    if (reportWind !== "") rows.push({ label: strings.t("tooltip.wind"), value: reportWind })
+    if (reportHumidity !== "") rows.push({ label: strings.t("tooltip.humidity"), value: reportHumidity })
+    if (reportRain !== "") rows.push({ label: strings.t("tooltip.rain"), value: reportRain })
+    return rows
   }
 
   function refresh() {

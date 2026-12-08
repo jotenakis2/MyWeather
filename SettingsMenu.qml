@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
 import qs.Commons
@@ -273,6 +274,173 @@ Panel {
           foreground: root.foreground
           fontFamily: root.fontFamily
           onClicked: root.setOption("showIcon", !(root.option("showIcon", true) !== false))
+        }
+
+        PanelSeparator {
+          foreground: root.foreground
+        }
+
+        // ---- pill frame --------------------------------------------------
+        // Same three controls as yassm's module boxes: the frame toggle, then
+        // its fill, border and corner radius while it is on.
+        PanelSectionHeader {
+          text: strings.t("settings.frameSection")
+          foreground: root.foreground
+          fontFamily: root.fontFamily
+        }
+
+        Toggle {
+          width: parent.width
+          label: strings.t("settings.showFrame")
+          description: strings.t("settings.showFrameHint")
+          checked: root.option("showFrame", true) !== false
+          foreground: root.foreground
+          fontFamily: root.fontFamily
+          onClicked: root.setOption("showFrame", !(root.option("showFrame", true) !== false))
+        }
+
+        RowLayout {
+          width: parent.width
+          spacing: Style.space(8)
+          visible: root.option("showFrame", true) !== false
+
+          HoverHandler {
+            id: frameOpacityHover
+          }
+
+          PanelToolTip {
+            visible: frameOpacityHover.hovered
+            text: strings.t("settings.frameOpacityHint")
+          }
+
+          Text {
+            Layout.fillWidth: true
+            Layout.alignment: Qt.AlignVCenter
+            text: strings.t("settings.frameOpacity")
+            elide: Text.ElideRight
+            color: root.foreground
+            font.family: root.fontFamily
+            font.pixelSize: Style.font.body
+          }
+
+          Text {
+            Layout.preferredWidth: Style.space(34)
+            Layout.alignment: Qt.AlignVCenter
+            horizontalAlignment: Text.AlignRight
+            text: Math.round(frameOpacitySlider.liveValue) + "%"
+            color: root.foreground
+            font.family: root.fontFamily
+            font.pixelSize: Style.font.body
+          }
+
+          PanelSlider {
+            id: frameOpacitySlider
+            Layout.preferredWidth: Style.space(162)
+            Layout.alignment: Qt.AlignVCenter
+            bar: root.bar
+            minimum: 0
+            maximum: 30
+            step: 1
+            integer: true
+            value: Number(root.option("frameOpacity", 3))
+            onReleased: function(value) { root.setOption("frameOpacity", Math.round(value)) }
+          }
+        }
+
+        RowLayout {
+          width: parent.width
+          spacing: Style.space(8)
+          visible: root.option("showFrame", true) !== false
+
+          HoverHandler {
+            id: frameBorderHover
+          }
+
+          PanelToolTip {
+            visible: frameBorderHover.hovered
+            text: strings.t("settings.frameBorderHint")
+          }
+
+          Text {
+            Layout.fillWidth: true
+            Layout.alignment: Qt.AlignVCenter
+            text: strings.t("settings.frameBorder")
+            elide: Text.ElideRight
+            color: root.foreground
+            font.family: root.fontFamily
+            font.pixelSize: Style.font.body
+          }
+
+          Text {
+            Layout.preferredWidth: Style.space(34)
+            Layout.alignment: Qt.AlignVCenter
+            horizontalAlignment: Text.AlignRight
+            text: Math.round(frameBorderSlider.liveValue) + " px"
+            color: root.foreground
+            font.family: root.fontFamily
+            font.pixelSize: Style.font.body
+          }
+
+          PanelSlider {
+            id: frameBorderSlider
+            Layout.preferredWidth: Style.space(162)
+            Layout.alignment: Qt.AlignVCenter
+            bar: root.bar
+            minimum: 1
+            maximum: 4
+            step: 1
+            integer: true
+            value: Number(root.option("frameBorder", Style.normalBorderWidth))
+            onReleased: function(value) { root.setOption("frameBorder", Math.round(value)) }
+          }
+        }
+
+        RowLayout {
+          width: parent.width
+          spacing: Style.space(8)
+          visible: root.option("showFrame", true) !== false
+
+          HoverHandler {
+            id: frameRadiusHover
+          }
+
+          PanelToolTip {
+            visible: frameRadiusHover.hovered
+            text: strings.t("settings.frameRadiusHint")
+          }
+
+          Text {
+            Layout.fillWidth: true
+            Layout.alignment: Qt.AlignVCenter
+            text: strings.t("settings.frameRadius")
+            elide: Text.ElideRight
+            color: root.foreground
+            font.family: root.fontFamily
+            font.pixelSize: Style.font.body
+          }
+
+          Text {
+            Layout.preferredWidth: Style.space(34)
+            Layout.alignment: Qt.AlignVCenter
+            horizontalAlignment: Text.AlignRight
+            text: Math.round(frameRadiusSlider.liveValue) + " px"
+            color: root.foreground
+            font.family: root.fontFamily
+            font.pixelSize: Style.font.body
+          }
+
+          PanelSlider {
+            id: frameRadiusSlider
+            Layout.preferredWidth: Style.space(162)
+            Layout.alignment: Qt.AlignVCenter
+            bar: root.bar
+            minimum: 0
+            maximum: 12
+            step: 1
+            integer: true
+            value: Number(root.option("frameRadius", 4))
+            onReleased: function(value) { root.setOption("frameRadius", Math.round(value)) }
+          }
         }
 
         PanelSeparator {
