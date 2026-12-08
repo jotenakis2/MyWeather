@@ -204,11 +204,14 @@ Panel {
     var width = 0
     for (var i = 0; i < days.length; ++i) {
       var day = days[i]
-      var nameWidth = dayNameMetrics.advanceWidth(dayName(day.date).toUpperCase())
-      var tempsWidth = tempMetrics.advanceWidth(bareTempForDay(day, "max") + " " + bareTempForDay(day, "min")) + Style.space(6)
+      var name = dayName(day.date).toUpperCase()
+      // advanceWidth ignores overhanging glyphs and FontMetrics does not count
+      // letterSpacing, so take the painted bounds and add a hair of slack.
+      var nameWidth = Math.max(dayNameMetrics.advanceWidth(name), dayNameMetrics.boundingRect(name).width) + Style.space(4)
+      var tempsWidth = tempMetrics.advanceWidth(bareTempForDay(day, "max") + " " + bareTempForDay(day, "min")) + Style.space(10)
       var rain = rainChanceForDay(day)
-      var rainWidth = rain !== "" ? rainMetrics.advanceWidth("\ue34a " + rain) : 0
-      var iconWidth = iconMetrics.advanceWidth(dayIcon(day))
+      var rainWidth = rain !== "" ? rainMetrics.advanceWidth("\ue34a " + rain) + Style.space(4) : 0
+      var iconWidth = Math.max(iconMetrics.advanceWidth(dayIcon(day)), iconMetrics.boundingRect(dayIcon(day)).width) + Style.space(2)
       width += iconWidth + Style.space(10) + Math.max(nameWidth, tempsWidth, rainWidth)
     }
     return width + Style.space(32) * (days.length - 1)
@@ -733,7 +736,7 @@ Panel {
     // side margins instead of being clipped.
     contentWidth: panel.fittedContentWidth(Math.max(
       Style.space(560 + 140 * Math.max(0, root.forecastDayCount - 5)),
-      Math.ceil(root.forecastRowWidth) + Style.space(48)))
+      Math.ceil(root.forecastRowWidth) + Style.space(64)))
     contentHeight: panel.fittedContentHeight(panel.loadedContentHeight)
 
     content: PanelKeyCatcher {
